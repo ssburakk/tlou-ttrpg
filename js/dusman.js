@@ -1,0 +1,82 @@
+// Düşmanlar. kitap/10-infected.md ve kitap/11-insan-dusmanlar.md dosyalarından üretildi.
+// hp:[en az, en çok], sal:[[saldırı, hasar]], hit/sneak/dodge/grap/ctr: DC, isir: D6 ısırma sınırı
+const DUSMAN=[
+{"ad":"Runner","g":"Infected","hp":[15,25],"sal":[["Saldırı","3d8"]],"hit":7,"sneak":7,"dodge":7,"grap":8,"isir":1,"tak":"Ürkünce görüş hattındaki ilk kişiye koşar."},
+{"ad":"Stalker","g":"Infected","hp":[25,35],"sal":[["Saldırı","3d10"]],"hit":8,"sneak":9,"dodge":9,"grap":7,"isir":2,"tak":"Pusu kurar. DC 10 Instinct sesin yerini bulur."},
+{"ad":"Clicker","g":"Infected","hp":[35,50],"sal":[["Saldırı","3d12"]],"hit":9,"sneak":10,"dodge":8,"grap":10,"isir":3,"tak":"Kör, sese gelir. Gizlilik bozulursa hemen saldırır."},
+{"ad":"Shambler","g":"Infected","hp":[75,100],"sal":[["Asit","6d8"],["Spor bulutu (ölünce)","6d6"]],"hit":8,"sneak":9,"dodge":9,"grap":11,"tak":"Yakalarsa kendi turunda Grapple ile kurtulunur. Isırmaz."},
+{"ad":"Bloater","g":"Infected","hp":[150,200],"sal":[["Yakın saldırı","5d10"],["Mycotoxin","2d10"]],"hit":5,"sneak":9,"dodge":8,"tak":"Önce mycotoxin atar, sonra yaklaşır. Isırmaz."},
+{"ad":"Rat King","g":"Infected","hp":[300,500],"sal":[["Stalker","2d8"],["Clicker","2d12"],["Shambler asidi","2d4"],["Mycotoxin","2d6"],["Bloater","2d10"]],"hit":3,"sneak":13,"dodge":10,"tak":"Her turda 5 saldırı. Aldığı her 50 hasarda bir Stalker ya da Clicker kopar."},
+{"ad":"Survivalist","g":"Survivors","hp":[20,20],"sal":[["Pump Shotgun","1d20"]],"hit":6,"sneak":7,"dodge":7,"tak":"Defensive","gear":"Flashlight"},
+{"ad":"Drifter","g":"Survivors","hp":[25,25],"sal":[["Hunting Rifle","1d20"]],"hit":7,"sneak":6,"dodge":7,"tak":"Take Cover and Shoot","gear":"Flashlight, Gas Mask"},
+{"ad":"Scavenger","g":"Survivors","hp":[23,23],"sal":[["Revolver","1d12"]],"hit":7,"sneak":7,"dodge":8,"tak":"Offensive"},
+{"ad":"Scrounger","g":"Survivors","hp":[18,18],"sal":[["Bow","1d20"]],"hit":9,"sneak":8,"dodge":8,"tak":"Flank","gear":"Flashlight"},
+{"ad":"Remnant","g":"Survivors","hp":[20,20],"sal":[["Machete","1d20"]],"hit":6,"sneak":7,"dodge":7,"ctr":7,"yakin":1,"tak":"Offensive"},
+{"ad":"Riot Control","g":"FEDRA","hp":[20,20],"sal":[["Baton","2d8"]],"hit":8,"sneak":4,"dodge":6,"ctr":8,"yakin":1,"tak":"Defensive Melee","gear":"Body Armor, Combat Helmet"},
+{"ad":"Security","g":"FEDRA","hp":[15,15],"sal":[["Pistol","2d10"]],"hit":6,"sneak":8,"dodge":7,"tak":"Defensive Ranged"},
+{"ad":"Sniper","g":"FEDRA","hp":[17,17],"sal":[["Military Sniper","3d20"]],"hit":9,"sneak":10,"dodge":9,"tak":"Defensive Ranged"},
+{"ad":"Containment Unit","g":"FEDRA","hp":[10,10],"sal":[["Flamethrower","2d20"]],"hit":7,"sneak":5,"dodge":7,"tak":"Aggressive Ranged","gear":"Infection Scanner, Gas Mask"},
+{"ad":"Soldier","g":"FEDRA","hp":[30,30],"sal":[["Assault Rifle","3d12"]],"hit":8,"sneak":8,"dodge":8,"tak":"Aggressive Ranged","gear":"Combat Helmet, Body Armor, Flashlight, Gas Mask"},
+{"ad":"Patrol","g":"FEDRA","hp":[20,20],"sal":[["Assault Rifle","3d10"]],"hit":7,"sneak":7,"dodge":7,"tak":"Take Cover and Shoot","gear":"Body Armor, Flashlight"},
+{"ad":"Breacher","g":"FEDRA","hp":[18,18],"sal":[["Tactical Shotgun","2d20"]],"hit":6,"sneak":6,"dodge":8,"tak":"Aggressive Ranged","gear":"Body Armor, Combat Helmet"},
+{"ad":"Volunteer","g":"Fireflies","hp":[15,15],"sal":[["Pistol","1d10"]],"hit":6,"sneak":6,"dodge":7,"tak":"Ranged","gear":"Firefly arm band & pendant"},
+{"ad":"Freedom Fighter","g":"Fireflies","hp":[20,20],"sal":[["Hunting Rifle","1d20"]],"hit":7,"sneak":7,"dodge":7,"tak":"Suppressing Fire","gear":"Firefly arm band & pendant"},
+{"ad":"Responder","g":"Fireflies","hp":[25,25],"sal":[["Magnum","2d12"]],"hit":8,"sneak":8,"dodge":8,"tak":"Ranged","gear":"Body Armor, Firefly arm band & pendant"},
+{"ad":"Merc","g":"Fireflies","hp":[30,30],"sal":[["Pump Shotgun","2d20"]],"hit":8,"sneak":8,"dodge":8,"tak":"Flank","gear":"Body Armor"},
+{"ad":"Trooper","g":"Fireflies","hp":[35,35],"sal":[["Assault Rifle","3d10"]],"hit":9,"sneak":8,"dodge":9,"tak":"Defensive Ranged"},
+{"ad":"Saboteur","g":"Fireflies","hp":[17,17],"sal":[["Pipe Bomb","4d10"]],"hit":6,"sneak":6,"dodge":7,"tak":"Defensive Ranged"},
+{"ad":"Doctor","g":"Fireflies","hp":[10,10],"sal":[["Switch Blade","1d6"]],"hit":4,"sneak":5,"dodge":3,"ctr":4,"yakin":1,"tak":"Defensive Melee","gear":"First Aid Kit, Medicine"},
+{"ad":"Thug","g":"Henchmen","hp":[12,12],"sal":[["2x4","1d8"]],"hit":5,"sneak":6,"dodge":5,"ctr":6,"yakin":1,"tak":"Melee"},
+{"ad":"Ruffian","g":"Henchmen","hp":[15,15],"sal":[["Bat","1d10"]],"hit":6,"sneak":6,"dodge":6,"ctr":6,"yakin":1,"tak":"Melee"},
+{"ad":"Crew","g":"Henchmen","hp":[18,18],"sal":[["Pistol","1d10"]],"hit":7,"sneak":6,"dodge":7,"tak":"Ranged"},
+{"ad":"Enforcer","g":"Henchmen","hp":[20,20],"sal":[["Revolver","1d12"]],"hit":7,"sneak":6,"dodge":7,"tak":"Ranged"},
+{"ad":"Brawler","g":"Henchmen","hp":[10,10],"sal":[["Bare-Hands","1d6"]],"hit":4,"sneak":5,"dodge":5,"ctr":5,"yakin":1,"tak":"Charge Melee"},
+{"ad":"Robber","g":"Bandits","hp":[25,25],"sal":[["Upgraded Pipe","2d10"]],"hit":5,"sneak":6,"dodge":7,"ctr":8,"yakin":1,"tak":"Melee"},
+{"ad":"Highwayman","g":"Bandits","hp":[28,28],"sal":[["Magnum","2d20"]],"hit":8,"sneak":6,"dodge":7,"tak":"Ranged"},
+{"ad":"Pillager","g":"Bandits","hp":[30,30],"sal":[["Axe","2d20"]],"hit":8,"sneak":6,"dodge":8,"ctr":10,"yakin":1,"tak":"Charge Melee","gear":"Body Armor"},
+{"ad":"Marauder","g":"Bandits","hp":[30,30],"sal":[["Pump Shotgun","2d20"]],"hit":8,"sneak":7,"dodge":8,"tak":"Charge Ranged"},
+{"ad":"Psycho","g":"Bandits","hp":[33,33],"sal":[["Machete","2d20"]],"hit":7,"sneak":6,"dodge":8,"ctr":9,"yakin":1,"tak":"Melee"},
+{"ad":"Smoker","g":"Bandits","hp":[15,15],"sal":[["Smoke Bombs",""]],"hit":6,"sneak":6,"dodge":9,"tak":"Stun and Disorient"},
+{"ad":"Hunter","g":"Hunters","hp":[27,27],"sal":[["Hunting Rifle","1d20"]],"hit":8,"sneak":6,"dodge":7,"tak":"Take Cover and Shoot"},
+{"ad":"Raider","g":"Hunters","hp":[20,20],"sal":[["Pipe","1d20"]],"hit":7,"sneak":6,"dodge":8,"ctr":9,"yakin":1,"tak":"Charge Melee"},
+{"ad":"Killer","g":"Hunters","hp":[35,35],"sal":[["Pump Shotgun","2d20"]],"hit":7,"sneak":6,"dodge":8,"tak":"Rush and Shoot"},
+{"ad":"Ambusher","g":"Hunters","hp":[15,15],"sal":[["Brick","1d4"]],"hit":6,"sneak":8,"dodge":6,"tak":"Cover and Throw"},
+{"ad":"Murderer","g":"Hunters","hp":[30,30],"sal":[["Machete","2d20"]],"hit":9,"sneak":7,"dodge":9,"ctr":8,"yakin":1,"tak":"Melee"},
+{"ad":"Brigand","g":"Hunters","hp":[25,25],"sal":[["Revolver","2d12"]],"hit":6,"sneak":7,"dodge":7,"tak":"Push Ranged","gear":"Gas Mask"},
+{"ad":"Pyro","g":"Hunters","hp":[20,20],"sal":[["Molotov","6d6"]],"hit":7,"sneak":5,"dodge":6,"tak":"Throw"},
+{"ad":"Conquistador","g":"Slavers","hp":[40,40],"sal":[["Machete","3d20"]],"hit":8,"sneak":9,"dodge":9,"ctr":10,"yakin":1,"tak":"Aggressive Melee","gear":"Body Armor, Combat Helmet"},
+{"ad":"Manhunter","g":"Slavers","hp":[30,30],"sal":[["Hunting Rifle","2d20"]],"hit":9,"sneak":8,"dodge":9,"tak":"Flank","gear":"Body Armor, Combat Helmet"},
+{"ad":"Enslaver","g":"Slavers","hp":[30,30],"sal":[["Axe","2d20"]],"hit":8,"sneak":8,"dodge":8,"ctr":9,"yakin":1,"tak":"Flank","gear":"Combat Helmet"},
+{"ad":"Trapper","g":"Slavers","hp":[25,25],"sal":[["Revolver","3d12"]],"hit":7,"sneak":8,"dodge":7,"tak":"Aggressive Ranged","gear":"Combat Helmet"},
+{"ad":"Predator","g":"Slavers","hp":[35,35],"sal":[["Pump Shotgun","2d20"]],"hit":8,"sneak":6,"dodge":8,"tak":"Charge Ranged","gear":"Body Armor"},
+{"ad":"Guard Dog","g":"Slavers","hp":[8,8],"sal":[["Bark (düşmanlara oyuncunun yerini bildirir)",""]],"hit":5,"sneak":13,"dodge":6,"tak":"Locate Enemy (genelde zincirli)"},
+{"ad":"Zealot","g":"Cultists","hp":[35,35],"sal":[["Axe","1d20"]],"hit":7,"sneak":8,"dodge":8,"ctr":9,"yakin":1,"tak":"Aggressive Melee"},
+{"ad":"Savage","g":"Cultists","hp":[25,25],"sal":[["Axe","1d20"]],"hit":6,"sneak":9,"dodge":8,"ctr":8,"yakin":1,"tak":"Ambush"},
+{"ad":"Disciple","g":"Cultists","hp":[25,25],"sal":[["Hunting Rifle","2d20"]],"hit":7,"sneak":8,"dodge":6,"tak":"Shoot from Cover"},
+{"ad":"Acolyte","g":"Cultists","hp":[20,20],"sal":[["Revolver","1d12"]],"hit":7,"sneak":8,"dodge":7,"tak":"Ranged"},
+{"ad":"Follower","g":"Cultists","hp":[20,20],"sal":[["Bow","1d20"]],"hit":8,"sneak":9,"dodge":9,"tak":"Ambush Ranged"},
+{"ad":"The Devoted","g":"Cultists","hp":[40,40],"sal":[["Sledgehammer","2d20"]],"hit":5,"sneak":5,"dodge":9,"ctr":12,"yakin":1,"tak":"Aggressive Melee"},
+{"ad":"Militia","g":"Liberation Fronts","hp":[25,25],"sal":[["Semi-Auto Rifle","2d12"]],"hit":7,"sneak":6,"dodge":8,"tak":"Disciplined"},
+{"ad":"Anarchist","g":"Liberation Fronts","hp":[23,23],"sal":[["Pipe Bomb","5d10"]],"hit":7,"sneak":5,"dodge":7,"tak":"Aggressive Ranged"},
+{"ad":"Rioter","g":"Liberation Fronts","hp":[20,20],"sal":[["Crowbar","2d10"]],"hit":8,"sneak":6,"dodge":9,"ctr":9,"yakin":1,"tak":"Aggressive Melee"},
+{"ad":"Resistance","g":"Liberation Fronts","hp":[20,20],"sal":[["Pistol","2d10"]],"hit":6,"sneak":7,"dodge":7,"tak":"Offensive Ranged"},
+{"ad":"Squad Member","g":"Liberation Fronts","hp":[27,27],"sal":[["Assault Rifle","3d8"]],"hit":8,"sneak":7,"dodge":8,"tak":"Ranged","gear":"Body Armor, Flashlight"},
+{"ad":"Revolutionary","g":"Liberation Fronts","hp":[22,22],"sal":[["Scoped Hunting Rifle","1d20+1d10"]],"hit":9,"sneak":8,"dodge":10,"tak":"Defensive Ranged"},
+{"ad":"Liberator","g":"Liberation Fronts","hp":[30,30],"sal":[["Pump Shotgun","2d20"]],"hit":6,"sneak":6,"dodge":8,"tak":"Aggressive Ranged"}];
+
+// Ganimet. Her satır: [ad, alt seçenekler]. Seçenek: [tür, ad, miktar]; miktar zar olabilir ('1d4').
+const pil=(...n)=>n.map(x=>['pill','Pills',x]),par=(...n)=>n.map(x=>['parts','Parts',x]),mal=n=>[['mal',n,1]],mer=(n,...m)=>m.map(x=>['mermi',n,x]),sil=(...n)=>n.map(x=>['silah',x,1]),eki=(...n)=>n.map(x=>['ekip',x,1]);
+const P6=pil(3,5,7,9,10,15),R6=par(1,3,5,7,10,15);
+const BEZ=['Rags',mal('Rags')],ALK=['Alcohol',mal('Alcohol')],BIN=['Binding',mal('Binding')],BIC=['Blades',mal('Blades')],SEK=['Sugar',mal('Sugar')],PAT=['Explosive',mal('Explosive')],YAK=['Fuel',mer('Fuel',1)];
+const KIT=['First Aid Kit',[['fa','First Aid Kit',1]]],ILAC=['Medicine',[['med','Medicine',1]]];
+const ATI=['Atılabilir',['Molotov','Pipe Bomb','Nail Bomb','Smoke Bomb'].map(n=>['at',n,1])];
+const AVT=['Hunting Long Gun',sil('Hunting Rifle','Hunting Rifle','Pump Shotgun','Double Barrel','Frontier Rifle','Bow')],ASK=['Military Long Gun',sil('Tactical Shotgun','Battle Rifle','Military Sniper','Assault Rifle')];
+const GANIMET={
+Genel:{ac:'Her yer',t:[['Parts',R6],['Pills',P6],ILAC,BEZ,ALK,BIN,BIC,SEK,['Mermi',['9mm','.357','.44','.308','5.56','Shell','7.62','45-70','Arrow'].map(n=>['mermi',n,'1d4']).concat([['mermi','Fuel',1]])],KIT,['Yakın dövüş silahı',[...sil('2x4','Hammer / Wrench','Hammer / Wrench','Crowbar','Pipe','Golf Club','Baseball Bat','Sledgehammer','Switchblade'),['siv','Shiv',1],...sil('Axe','Machete')]],ATI,['Short Gun',sil('Pistol','Pistol','Revolver','Magnum','Shorty','Hunting Pistol')],AVT,['Flamethrower',sil('Flamethrower')],ASK,['Askeri ekipman',eki('Body Armor','Combat Helmet','Gas Mask','Gas Mask')],['Flashlight',eki('Flashlight')],['Guitar',eki('Guitar')],['Holster',eki('Long Gun Holster','Short Gun Holster')]]},
+Tıbbi:{ac:'Hastane, ambulans, laboratuvar',t:[['Pills',pil(3,6,9,12,15,18)],KIT,ILAC,ALK,BEZ,BIC,['Pills',pil(15,15,25,25)],['Parts',R6]]},
+Mağaza:{ac:'Dükkân, spor mağazası',t:[['Pills',P6],['Parts',R6],SEK,ALK,BEZ,BIC,BIN,['Ok',mer('Arrow',1,3,5,7)],['Fişek',mer('Shell',2,4,6,8)],['Mermi',[...mer('.308',1,3,7),...mer('45-70',5)]],['Mermi',[...mer('.357',3,6),...mer('.44',3,6)]],AVT]},
+Yiyecek:{ac:'Restoran, mutfak, bar',t:[['Pills',pil(5,6,10,15,20,25)],['Parts',R6],SEK,ALK,BEZ,BIC]},
+Atölye:{ac:'Garaj, depo, istasyon',t:[['Parts',par(10,15,20,25)],['Wrench',sil('Hammer / Wrench')],['Hammer',sil('Hammer / Wrench')],['Crowbar',sil('Crowbar')],['Sledgehammer',sil('Sledgehammer')],['Axe',sil('Axe')],['2x4',sil('2x4')],BIN,BIC,PAT,BEZ,YAK]},
+Dolap:{ac:'Çekmece, sandık, dolap',t:[['Pills',pil(2,4,6,8,10,12)],['Parts',R6],SEK,ALK,BEZ,BIC,BIN,ATI]},
+Askeri:{ac:'Kontrol noktası, cephanelik',t:[['Body Armor',eki('Body Armor')],['Combat Helmet',eki('Combat Helmet')],['Gas Mask',eki('Gas Mask')],['Parts',R6],['Pills',P6],BIC,PAT,['Şarjör',[['mermi','9mm',7],['mermi','5.56',12],['mermi','Shell',8],['mermi','7.62',1]]],YAK,ASK]}};
+const ISIRIK=['Neck','Face','Head','Torso','Arm','Shoulder','Hand','Leg','Foot'];

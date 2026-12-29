@@ -1,0 +1,34 @@
+// Çalıştır: node test/kurallar.test.js
+const fs=require('fs'),vm=require('vm'),A=require('assert'),path=require('path'),{webcrypto}=require('crypto');
+const x=vm.createContext({crypto:webcrypto,console});
+vm.runInContext(['veri','dusman','kurallar'].map(f=>fs.readFileSync(path.join(__dirname,'../js',f+'.js'),'utf8')).join('\n')+`
+;this.zar=(...v)=>{ZAR=n=>v.length?v.shift():1};this.gercek=()=>{ZAR=rasgele};
+Object.assign(this,{bosKarakter,duzelt,karakterYap,silahEkle,saldir,skillAt,firlat,doldur,hasarAl,ilkYardim,uret,sivKullan,ganimet,ganimetVer,maxHP,kapasite,atisHizi,dolum,kalan,toplamMod,formul,zarTipi,rasgele,GANIMET,DUSMAN,W,WU,ATES,YAKIN,BIO,BASLA,UP,AMMO,MAT,EKIP,ATIL})`,x);
+let n=0;const t=(ad,f)=>{f();n++;console.log('ok',ad)};
+const yeni=(ad,o={})=>{const c=x.bosKarakter({ad:'T',...o});return[c,ad?x.silahEkle(c,ad,1):null]};
+const E=(a,b)=>A.equal(a,b);
+t('karakter: 9 bonus ve başlangıç',()=>{const bio=Object.fromEntries(Object.keys(x.BIO).map(k=>[k,0])),c=x.karakterYap({ad:'A',bio,tier:0,silah:['2x4','Pistol']});E(c.base.reduce((a,b)=>a+b),9);E(c.pill,100);E(Object.values(c.silah)[1].sarjor,7);E(Object.keys(x.karakterYap({ad:'A',bio,tier:0,silah:['2x4'],grounded:1}).silah).length,0)});
+t('ateş: mermi düşer, DC tutmazsa hasar yok',()=>{const[c,s]=yeni('Pistol');x.zar(5,8,6);let r=x.saldir(c,s,{dc:5});E(r.hasar.top,14);E(c.silah[s].sarjor,6);x.zar(4);r=x.saldir(c,s,{dc:5});E(r.hasar,null);E(c.silah[s].sarjor,5)});
+t('boş şarjör',()=>{const[c,s]=yeni('Bow');x.zar(5,5);x.saldir(c,s);A(x.saldir(c,s).hata)});
+t('kritik: iki kat ya da en yüksek zar',()=>{let[c,s]=yeni('Pistol');x.zar(10,2,2);E(x.saldir(c,s).hasar.top,14);x.zar(10,8,6);E(x.saldir(c,s).hasar.top,28)});
+t('yakın dövüş: dayanıklılık ve kritik hata',()=>{const[c,s]=yeni('Machete');x.zar(5,1,1);x.saldir(c,s);E(x.kalan(c,c.silah[s]),3);x.zar(1);const r=x.saldir(c,s);E(r.hasar,null);E(x.kalan(c,c.silah[s]),0);A(x.saldir(c,s).hata)});
+t('Golf Club kritiği',()=>{const[c,s]=yeni('Golf Club');x.zar(10);A(x.saldir(c,s).not[0].includes('ölür'));E(c.silah[s].kirik,1)});
+t('Assault Rifle seri 3 mermi, baskı 6',()=>{const[c,s]=yeni('Assault Rifle');x.zar(5,1,1,1);x.saldir(c,s);E(c.silah[s].sarjor,9);x.saldir(c,s,{baski:1});E(c.silah[s].sarjor,3)});
+t('Bow: gizli x2, Power patlamaya işlemez',()=>{const[c,s]=yeni('Bow',{at:{'Explosive Arrow':1}});x.zar(5,10);E(x.saldir(c,s,{gizli:1}).hasar.top,20);c.silah[s].gel={Power:1};x.zar(5,10,4,4);E(x.saldir(c,s,{ok:'Explosive Arrow'}).hasar.top,28);E(c.at['Explosive Arrow'],0)});
+t('Flamethrower Infected x2',()=>{const[c,s]=yeni('Flamethrower');x.zar(5,3,3,3);const r=x.saldir(c,s,{infected:1});E(r.hasar.top,18);A(r.not[0].includes('1d6 x2'))});
+t('orta menzil yarım, Range ile tam',()=>{const[c,s]=yeni('Pump Shotgun');x.zar(5,4,4,3);E(x.saldir(c,s,{orta:1}).hasar.top,5);c.silah[s].gel={Range:1};x.zar(5,4,4,3);E(x.saldir(c,s,{orta:1}).hasar.top,11)});
+t('doldurma',()=>{const[c,s]=yeni('Revolver',{mermi:{'.357':9}});c.silah[s].sarjor=0;E(x.doldur(c,s).n,2);c.silah[s].gel={'Reload Speed':2};E(x.doldur(c,s).n,4);E(c.mermi['.357'],3);A(x.doldur(c,s).hata)});
+t('Pistol geliştirme değerleri',()=>{const w={ad:'Pistol',gel:{Capacity:2,'Fire Rate':2}};E(x.kapasite(w),21);E(x.atisHizi(w),3);E(x.dolum(w),21)});
+t('avantaj, dezavantaj, eski zar',()=>{const[c]=yeni();x.zar(3,8);E(x.skillAt(c,0,{av:1}).sec,8);x.zar(3,8);E(x.skillAt(c,0,{av:-1}).sec,3);x.zar(9);E(x.skillAt(c,0,{eski:4}).sec,9);x.zar(3,8);const r=x.skillAt(c,1,{av:1,karanlik:1});E(r.at.length,1)});
+t('yaralar ve ekipman zarı etkiler',()=>{const[c]=yeni();c.yara=['Fractured Wrist','Ricochet'];E(x.toplamMod(c,0),-4);E(x.toplamMod(c,2),-1);c.ekip={'Body Armor':1};c.giy={'Body Armor':1};E(x.toplamMod(c,2),-4)});
+t('hasar: 15+ insan yarası, zırh, Last Chance, Grounded',()=>{let[c]=yeni();x.zar(2);x.hasarAl(c,15,{tur:'yakin'});E(c.hp,10);E(c.yara[0],'Fractured Wrist');[c]=yeni();x.hasarAl(c,15,{tur:'infected'});E(c.yara.length,0);[c]=yeni(null,{up:{'Last Chance':1}});x.hasarAl(c,99,{tur:'infected'});E(c.hp,1);x.hasarAl(c,99,{tur:'infected'});E(c.hp,0);[c]=yeni(null,{grounded:1,ekip:{'Body Armor':1},giy:{'Body Armor':1}});x.zar(8);x.hasarAl(c,10,{tur:'infected'});E(c.hp,13)});
+t('First Aid',()=>{let[c]=yeni(null,{fa:2,hp:1});x.zar(5);x.ilkYardim(c);E(c.hp,16);c.hp=1;x.zar(1);x.ilkYardim(c);E(c.hp,1);E(c.fa,0);A(x.ilkYardim(c).hata)});
+t('üretim ve 3 sınırı',()=>{const[c]=yeni(null,{mal:{Explosive:3,Rags:1,Alcohol:1}});A(x.uret(c,'Trap Mine').ok);E(c.mal.Explosive,0);A(x.uret(c,'First Aid Kit').ok);E(c.fa,1);c.mal={Rags:1,Alcohol:1};c.at.Molotov=3;A(x.uret(c,'Molotov').hata)});
+t('Shiv ve Shanks',()=>{const[c]=yeni(null,{siv:1,up:{Shanks:1}});E(x.sivKullan(c).kir,0);E(c.siv,1);E(x.sivKullan(c).kir,1);E(c.siv,0)});
+t('atılabilir: Molotov Infected x2, mayın zarsız',()=>{const[c]=yeni(null,{at:{Molotov:1,'Trap Mine':1}});x.zar(5,2,2,2,2,2);E(x.firlat(c,'Molotov',{infected:1}).hasar.top,20);E(x.firlat(c,'Trap Mine').isabet,null)});
+t('eski kayıt dönüşür',()=>{const c=x.duzelt({id:'c1',name:'Eski',base:[1,0,0,0,0,0,0,0],pills:30,up:{Life:1},hp:40,parts:5,fa:1,am:{'9mm':10,Rags:2,Molotov:1,Shiv:2},w:['Machete','Pistol','yok'],du:{Machete:1},wu:{Pistol:{Capacity:1}},bag:'Gas Mask, Flashlight, ip'});E(c.ad,'Eski');E(c.silah.s1.sarjor,10);E(c.mermi['9mm'],0);E(c.silah.s0.kul,1);E(c.siv,2);E(c.ekip.Flashlight,1);E(c.canta,'ip');E(Object.keys(c.silah).length,2);E(x.duzelt({id:'<b>'}),null);E(x.duzelt(null),null)});
+t('ganimet tablolarındaki her eşya sitede tanımlı',()=>{const ok={silah:k=>x.W[k],mermi:k=>x.AMMO.includes(k),mal:k=>x.MAT.includes(k),ekip:k=>x.EKIP[k],at:k=>x.ATIL[k]};for(const[a,T]of Object.entries(x.GANIMET))for(const[ad,alt]of T.t)for(const[tur,k]of alt)A(!ok[tur]||ok[tur](k),a+' '+ad+' '+k);E(x.GANIMET.Genel.t.length,20)});
+t('Crow',()=>{const[c]=yeni(null,{up:{Crow:1}});E(x.ganimetVer(c,{tur:'pill',n:'Pills',m:5}),10);c.grounded=1;E(x.ganimetVer(c,{tur:'pill',n:'Pills',m:5}),5)});
+t('her silahın verisi tam',()=>{for(const k in x.W)A(x.W[k][1]?x.ATES[k]:x.YAKIN[k],k);E(x.DUSMAN.length,62);for(const d of x.DUSMAN)A(d.hit&&d.dodge&&d.sneak&&d.hp[0]<=d.hp[1],d.ad)});
+t('zar dağılımı',()=>{const s=Array(11).fill(0);for(let i=0;i<50000;i++)s[x.rasgele(10)]++;E(s[0],0);for(let i=1;i<11;i++)A(Math.abs(s[i]-5000)<450)});
+console.log(n+' test geçti');

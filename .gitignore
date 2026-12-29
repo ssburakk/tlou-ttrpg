@@ -1,0 +1,7 @@
+# Kitap ve yedekler depoya girmez
+*.pdf
+kitap/
+yedek/
+.env*
+.DS_Store
+node_modules/

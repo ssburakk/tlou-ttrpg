@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function girisli() { return request.auth != null; }
+    // GM: yetki koleksiyonunda kendi kullanıcı kimliğiyle belgesi olan hesap. Belge yalnızca Firebase konsolundan eklenir.
+    function gm() { return girisli() && exists(/databases/$(db)/documents/yetki/$(request.auth.uid)); }
+
+    match /yetki/{uid} {
+      allow get: if girisli() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+    match /gm/{belge} { allow read, write: if gm(); }
+    match /masa/{belge} {
+      allow read: if girisli();
+      allow write: if gm();
+    }
+    match /karakter/{id} {
+      allow read: if girisli();
+      allow create: if gm() || (girisli() && request.resource.data.sahip == request.auth.uid && request.resource.data.id == id);
+      // Oyuncu kendi karakterini değiştirir ya da sahipsiz bir karakteri üstlenir.
+      allow update: if gm() || (girisli() && request.resource.data.id == id
+        && resource.data.sahip in [request.auth.uid, '']
+        && request.resource.data.sahip == request.auth.uid);
+      allow delete: if gm() || (girisli() && resource.data.sahip == request.auth.uid);
+    }
+    match /gunluk/{id} {
+      allow read: if girisli();
+      allow create: if girisli() && request.resource.data.uid == request.auth.uid && request.resource.data.t is number;
+      allow delete: if gm();
+      allow update: if false;
+    }
+    // Görsel kimliği tahmin edilemez; listelemek yalnızca GM'e açık, gizli sayfalar sızmaz.
+    match /img/{id} {
+      allow get: if girisli();
+      allow list, update, delete: if gm();
+      allow create: if girisli() && request.resource.data.uid == request.auth.uid && request.resource.data.d is string && request.resource.data.d.size() < 1000000;
+    }
+    // Eski sitenin kayıtları: yalnızca GM okuyup yeni masaya aktarabilir.
+    match /chars/{id} { allow read: if gm(); }
+  }
+}
